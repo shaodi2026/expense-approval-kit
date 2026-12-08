@@ -1,0 +1,62 @@
+expense-approval-kit
+
+What it is
+A zero-dependency Python 3.11+ toolkit for expense reimbursement approval:
+expense submission validation, multi-level approval workflow, monthly
+department/category budgets, and overspend warnings. Money is handled as
+integer cents to avoid floating point error.
+
+Core features
+- Submission validation: positive amount (str/int/Decimal input, float
+  rejected), allowed categories, invoice-number de-duplication (blocked
+  while draft/pending/approved, freed after reject/withdraw), and
+  configurable attachment rules (by category and/or amount threshold).
+- Approval state machine: draft, pending, approved, rejected, withdrawn.
+  Required approval levels depend on amount thresholds (default: 1 level
+  up to 500 yuan, 2 levels up to 5000 yuan, 3 levels above). Supports
+  approve, reject with reason, transfer to another approver, and withdraw.
+  Illegal transitions raise an error and leave the expense unchanged.
+  Every step is written to an audit log. Submitters cannot approve their
+  own expenses.
+- Budgets: monthly limits per department and category. Submitting
+  reserves budget, final approval confirms it, reject/withdraw releases
+  it. Submissions that would exceed a configured budget are refused and
+  stay in draft. Combinations without a budget are allowed and only
+  tracked statistically.
+- Statistics and warnings: totals by department, category, and month
+  (approved, pending, rejected, withdrawn, draft). Budget utilization
+  warnings at a configurable ratio (default 80% warning, over 100%
+  exceeded).
+- JSON persistence and a command line interface.
+
+Install and run
+No third-party dependencies. From the repository root:
+  PYTHONPATH=src python3 examples/demo.py
+  PYTHONPATH=src python3 -m unittest discover -s tests -v
+Optional install: pip install .  (provides the expense-approval command)
+CLI example:
+  PYTHONPATH=src python3 -m expense_approval.cli --db expenses.json set-budget sales meals 2026-12 1000.00
+  PYTHONPATH=src python3 -m expense_approval.cli --db expenses.json create E1 --submitter alice --department sales --category meals --amount 120.00 --date 2026-12-02 --description lunch --invoice INV-1
+  PYTHONPATH=src python3 -m expense_approval.cli --db expenses.json submit E1 --actor alice
+  PYTHONPATH=src python3 -m expense_approval.cli --db expenses.json approve E1 --actor manager
+  PYTHONPATH=src python3 -m expense_approval.cli --db expenses.json stats
+
+Typical scenarios
+- A small team replacing spreadsheet-and-chat expense handling with
+  rule-based submission, approval levels, and budget reservations.
+- Finance producing monthly budget utilization warnings by department
+  and category before overspend happens.
+- Checking historical expenses for duplicate invoice numbers.
+- Building approval-efficiency reports from the audit log.
+
+Limitations
+- Process and statistics tool only; it does not replace a company's
+  financial policy, tax compliance checks, or payment execution.
+- No user accounts or authentication; actors are plain string labels.
+- Attachments are recorded by name only; no OCR or invoice authenticity
+  verification.
+- Budgets are department + category + month only; no projects, cost
+  centers, or carry-over.
+- Storage is a single JSON file, not suitable for concurrent writers.
+
+License: MIT.
